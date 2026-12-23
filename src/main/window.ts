@@ -8,7 +8,7 @@ import {
 } from "@tauri-apps/api/window";
 import { debounced, followBounds, monitorAt, restoreBounds, type Bounds } from "../common";
 import { turnPicture } from "./look";
-import { changed, keep, settings, turnedRatio } from "./store";
+import { changed, keep, settings } from "./store";
 
 export const win = getCurrentWindow();
 export let bounds: () => Bounds; // from openWindow() on
@@ -58,8 +58,8 @@ export function setWidth(logical: number): void {
 // Turns the picture, and the window with it
 export function rotate(by: number): void {
   turnPicture(by);
-  // The swapped size already matches the turned ratio
-  keep("aspectRatio", turnedRatio(settings.aspectRatio));
+  // "16:9" turns into "9:16", which the swapped size already matches
+  keep("aspectRatio", settings.aspectRatio.split(":").reverse().join(":"));
   const { width, height } = bounds();
   resizeWindow(height, width);
 }

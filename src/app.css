@@ -15,23 +15,23 @@ body {
   overflow: hidden;
 }
 
-body,
-video,
-canvas,
-#border,
-#status::before {
-  transition: border-radius 0.5s, transform 0.5s;
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  video,
+  canvas,
+  #border,
+  #status::before {
+    transition: border-radius 0.5s, transform 0.5s;
+  }
 }
 
 body {
-  display: flex;
   position: relative;
   border-radius: var(--radius);
 }
 
 body:active {
   box-shadow: inset 0px 0px 0px 10px rgba(255, 255, 255, 0.3);
-  transition-delay: 0.3s;
   cursor: move;
 }
 

@@ -30,9 +30,15 @@ const win = getCurrentWindow();
 const send = (change: Change) => void emit(CHANGE, change);
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Controls that are being used keep their value; the state may lag behind
-// them while a slider is dragged
-const inUse = (el: Element) => el === document.activeElement;
+// Controls that are being used (a dragged slider, an open list or colour
+// picker) keep their value; the state may lag behind them. A WebView2 that is
+// no longer updated may not know :open.
+const USED = CSS.supports("selector(:open)") ? ":active, :open" : ":active, :focus";
+// The one with the focus is also in use while a key, e.g. an arrow, is held
+let keyDown = false;
+window.addEventListener("keydown", () => (keyDown = true));
+for (const type of ["keyup", "blur"]) window.addEventListener(type, () => (keyDown = false));
+const inUse = (el: Element) => el.matches(USED) || (keyDown && el === document.activeElement);
 
 // ---- Words ----------------------------------------------------------------------
 
@@ -135,6 +141,7 @@ function slider(
   Object.assign(input, { min: range.min, max: range.max, step: range.step });
   const show = (value: number) => {
     output.textContent = format(value);
+    input.setAttribute("aria-valuetext", output.textContent);
     const fill = ((value - range.min) / (range.max - range.min)) * 100;
     input.style.setProperty("--fill", `${fill}%`);
   };
@@ -174,8 +181,10 @@ function showCameras(state: State): void {
       cameraSelect.append(new Option(t("settings.noCamera"), "", true, true));
     }
     cameraSelect.disabled = !state.cameras.length;
+  } else if (inUse(cameraSelect)) {
+    return;
   }
-  if (!inUse(cameraSelect) && state.cameras.length) cameraSelect.value = state.deviceId;
+  if (state.cameras.length) cameraSelect.value = state.deviceId;
 }
 
 const setQuality = radioGroup(
@@ -295,9 +304,13 @@ const presetSwatches = [
   return { swatch, color };
 });
 // Fires while the colour changes in the picker too, so the border follows
-customColor.addEventListener("input", () =>
-  send({ key: "borderColor", value: customColor.value })
-);
+const pickCustomColor = () => send({ key: "borderColor", value: customColor.value });
+customColor.addEventListener("input", pickCustomColor);
+// Like the other swatches, this one gives its colour on a click, once there
+// is a colour of one's own in it
+customColor.addEventListener("click", () => {
+  if (!borderColors.some((c) => c.color === customColor.value)) pickCustomColor();
+});
 
 // Shown in pixels at the camera's current size, as it is drawn
 let shorterSide = 0;

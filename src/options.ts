@@ -26,8 +26,9 @@ export const sizes = [
   { label: "Large", width: 480 },
 ];
 
-// "None" lets the window take any shape
-export const aspectRatios = ["None", "1:1", "3:4", "4:3", "16:9"];
+// "None" lets the window take any shape. Each is there turned on its side
+// too, as turning the picture turns the window with it.
+export const aspectRatios = ["None", "1:1", "3:4", "4:3", "9:16", "16:9"];
 
 export const backgrounds = ["Off", "Blur", "Dark blur"] as const;
 export type Background = (typeof backgrounds)[number];

@@ -58,9 +58,6 @@ const between = (range: { min: number; max: number }, initial: number): Rule<num
 
 const labels = (options: { label: string }[]) => options.map((o) => o.label);
 
-// "16:9" turned by 90 degrees is "9:16"
-export const turnedRatio = (ratio: string) => ratio.split(":").reverse().join(":");
-
 // Snapped to a multiple of 90 within [0, 360)
 const normalizeDeg = (value: number) =>
   (((Math.round(value / 90) * 90) % 360) + 360) % 360;
@@ -72,7 +69,7 @@ const rules: { [K in keyof Kept]: Rule<Kept[K]> } = {
   quality: oneOf(labels(qualities), "720p"),
   mirror: { ...flag(false), savedAs: "isMirror" },
   shape: oneOf(labels(shapes), "Hexagon"),
-  aspectRatio: oneOf([...aspectRatios, ...aspectRatios.map(turnedRatio)], "1:1"),
+  aspectRatio: oneOf(aspectRatios, "1:1"),
   zoom: between(zoomRange, WHOLE_PICTURE.zoom),
   framingX: between({ min: 0, max: 1 }, WHOLE_PICTURE.x),
   framingY: between({ min: 0, max: 1 }, WHOLE_PICTURE.y),

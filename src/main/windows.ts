@@ -39,6 +39,7 @@ export function toggleScreenLight(): void {
   void w.once("tauri://error", (e) => {
     lightOpening = false;
     console.error("screen light:", e.payload);
+    changed(); // its switch in the settings window goes back
   });
   void w.once("tauri://destroyed", () => {
     light = null;

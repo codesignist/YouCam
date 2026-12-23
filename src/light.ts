@@ -71,7 +71,10 @@ function pickCustomColor(x: number, y: number): void {
   customInput.value = lightColor.color; // start from the current light
   customInput.style.left = `${x}px`;
   customInput.style.top = `${y}px`;
-  customInput.click();
+  // The browser only opens it within 5 seconds of a click in the page, such
+  // as the one that opened the menu. After that, the next click opens it.
+  if (navigator.userActivation.isActive) customInput.click();
+  else document.addEventListener("click", () => customInput.click(), { once: true });
 }
 // Fires while changing the colour in the picker too, so the light follows
 customInput.addEventListener("input", () => {
