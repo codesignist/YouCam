@@ -1,4 +1,5 @@
 // The keyboard and the mouse on the camera window.
+import { invoke } from "@tauri-apps/api/core";
 import { backgrounds } from "../options";
 import { reframe, resetFraming } from "./framing";
 import { setHidden } from "./hiding";
@@ -58,7 +59,7 @@ function onMouseDown(ev: MouseEvent): void {
     panFrom = { x: ev.clientX, y: ev.clientY };
     document.body.classList.add("panning");
   } else {
-    void win.startDragging();
+    void invoke("drag"); // see src-tauri/src/main.rs
   }
 }
 
