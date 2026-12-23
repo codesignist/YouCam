@@ -103,8 +103,9 @@ async function makeTray(): Promise<void> {
   });
 }
 
-// One thing after another, so that the last update wins and the tray icon
-// never misses one
+// One thing after another: the last update wins, the tray icon misses none,
+// and the menu isn't replaced while it is open, which would freeze the app
+// (tauri-apps/tauri#16847)
 const queued = queue("menu");
 
 export async function startMenu(): Promise<void> {
@@ -115,6 +116,6 @@ export async function startMenu(): Promise<void> {
   });
   document.body.addEventListener("contextmenu", (ev) => {
     ev.preventDefault();
-    void menu?.popup();
+    void queued(async () => menu?.popup()); // done when the menu closes
   });
 }

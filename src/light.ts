@@ -10,6 +10,7 @@ import {
   followBounds,
   getBounds,
   monitorAt,
+  queue,
   restoreBounds,
   saveBounds,
 } from "./common";
@@ -94,7 +95,10 @@ async function setFullscreen(on: boolean): Promise<void> {
 
 // ---- Menu --------------------------------------------------------------------------
 
-// Made anew each time it opens, with the current marks and language
+// Made anew each time it opens, with the current marks and language. One
+// after another, as making or closing a menu while one is open freezes the
+// app (tauri-apps/tauri#16847).
+const queued = queue("menu");
 let menu: Menu | undefined;
 async function openMenu(x: number, y: number): Promise<void> {
   const previous = menu;
@@ -145,7 +149,7 @@ const bounds = await followBounds(win, "lightBounds", { paused: () => fullscreen
 
 document.body.addEventListener("contextmenu", (ev) => {
   ev.preventDefault();
-  void openMenu(ev.clientX, ev.clientY);
+  void queued(() => openMenu(ev.clientX, ev.clientY));
 });
 document.addEventListener("dblclick", () => void setFullscreen(!fullscreen));
 window.addEventListener("keydown", (ev) => {
