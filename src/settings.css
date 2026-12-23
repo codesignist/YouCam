@@ -391,6 +391,11 @@ input[type="range"]:disabled {
 
 /* ---- Shape tiles ---- */
 
+/* Only defines the gradient they are filled with */
+.defs {
+  position: absolute;
+}
+
 .shapes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
