@@ -114,7 +114,8 @@ export async function startMenu(): Promise<void> {
     await updateMenu();
     await makeTray();
   });
-  document.body.addEventListener("contextmenu", (ev) => {
+  // On the window, as the corners its shape leaves out aren't in the body
+  window.addEventListener("contextmenu", (ev) => {
     ev.preventDefault();
     void queued(async () => menu?.popup()); // done when the menu closes
   });

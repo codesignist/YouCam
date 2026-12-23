@@ -1,5 +1,6 @@
 // The keyboard and the mouse on the camera window.
 import { invoke } from "@tauri-apps/api/core";
+import { noBrowserKeys } from "../common";
 import { backgrounds } from "../options";
 import { reframe, resetFraming } from "./framing";
 import { setHidden } from "./hiding";
@@ -14,7 +15,8 @@ function nextBackground(): void {
 }
 
 function onKey(ev: KeyboardEvent): void {
-  if (ev.repeat) return;
+  // Ctrl+0 is for the zoom, like Ctrl+wheel; other combinations aren't ours
+  if (ev.repeat || ev.altKey || ev.metaKey || (ev.ctrlKey && ev.key !== "0")) return;
   switch (ev.key.toLowerCase()) {
     case "b":
       nextBackground();
@@ -96,6 +98,7 @@ function onWheel(ev: WheelEvent): void {
 }
 
 export function startInput(): void {
+  noBrowserKeys();
   window.addEventListener("keydown", onKey);
   document.body.addEventListener("mousedown", onMouseDown);
   window.addEventListener("mousemove", onMouseMove);

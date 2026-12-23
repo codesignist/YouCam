@@ -3,6 +3,7 @@
 // change, which the camera window applies before sending the new state.
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { noBrowserKeys } from "./common";
 import { hexagonPath, hexagonViewBox } from "./hexagon";
 import { languages, option, setLanguage, t, type Language } from "./i18n";
 import {
@@ -443,3 +444,4 @@ await emit(SETTINGS_READY);
 window.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") void win.close();
 });
+noBrowserKeys();

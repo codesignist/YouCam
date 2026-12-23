@@ -137,3 +137,14 @@ export function queue(name: string): (task: () => Promise<void>) => Promise<void
     return last;
   };
 }
+
+// The pages are an app's windows, not a browser's: no reloading, printing,
+// searching or page menu. Left alone while developing, for the devtools.
+export function noBrowserKeys(): void {
+  if (import.meta.env.DEV) return;
+  window.addEventListener("keydown", (ev) => {
+    if (ev.altKey || ev.key === "F4") return; // Alt+F4 closes, F4 opens a list
+    if (ev.ctrlKey || /^F\d+$/.test(ev.key)) ev.preventDefault();
+  });
+  window.addEventListener("contextmenu", (ev) => ev.preventDefault());
+}

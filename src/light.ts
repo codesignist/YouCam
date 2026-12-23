@@ -10,6 +10,7 @@ import {
   followBounds,
   getBounds,
   monitorAt,
+  noBrowserKeys,
   queue,
   restoreBounds,
   saveBounds,
@@ -147,13 +148,14 @@ if (!(await restoreBounds(win, "lightBounds"))) await placeFirstTime();
 // The windowed bounds; fullscreen is kept as its own setting
 const bounds = await followBounds(win, "lightBounds", { paused: () => fullscreen });
 
+noBrowserKeys();
 document.body.addEventListener("contextmenu", (ev) => {
   ev.preventDefault();
   void queued(() => openMenu(ev.clientX, ev.clientY));
 });
 document.addEventListener("dblclick", () => void setFullscreen(!fullscreen));
 window.addEventListener("keydown", (ev) => {
-  if (ev.repeat) return;
+  if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey) return;
   switch (ev.key.toLowerCase()) {
     case "f":
     case "f11":
