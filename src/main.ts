@@ -3,6 +3,7 @@
 // (settings.ts) for everything else. Its parts are in main/; this file ties
 // them to the settings and starts them.
 import { emit, listen } from "@tauri-apps/api/event";
+import { version } from "../package.json";
 import { setLanguage, t } from "./i18n";
 import {
   CHANGE,
@@ -20,22 +21,20 @@ import {
   reopenCamera,
   startCamera,
   translateCameraMessage,
-  video,
 } from "./main/camera";
 import { updateBackground } from "./main/effect";
-import { isReframed, reframe, resetFraming, updateFraming, zoomSoft } from "./main/framing";
+import { isReframed, reframe, resetFraming, startFraming, zoomSoft } from "./main/framing";
 import { applyHideShortcut, setHidden, shortcutTaken } from "./main/hiding";
 import { startInput } from "./main/input";
 import { updateLook } from "./main/look";
 import { startMenu } from "./main/menu";
 import { showNotice } from "./main/message";
-import { applyWith, changed, keep, onChange, set, settings } from "./main/store";
+import { applyWith, keep, onChange, set, settings } from "./main/store";
 import {
   checkForUpdate,
   newVersion,
   openDownloadPage,
   startUpdateChecks,
-  version,
 } from "./main/updates";
 import { fitAspectRatio, openWindow, rotate, setWidth, win } from "./main/window";
 import { light, toggleScreenLight } from "./main/windows";
@@ -140,26 +139,25 @@ function applyChange(change: Change): void {
 
 // ---- Start ------------------------------------------------------------------------
 
+// The camera and the model of the background effect take the longest, so they
+// start as early as they can; nothing below waits for them
+updateBackground();
 await openWindow();
 updateLook();
-// The camera's picture changes size with the camera and the quality, the
-// box it is shown in with the window
-video.addEventListener("resize", () => {
-  updateFraming();
-  changed(); // for zoomSoft()
-});
-window.addEventListener("resize", updateFraming);
+startFraming();
 startCamera();
-updateBackground();
-startInput();
-
-await Promise.all([updateAlwaysOnTop(), updateClickThrough(), startUpdateChecks()]);
-await startMenu();
-applyHideShortcut();
 
 onChange(sendState);
-await listen(SETTINGS_READY, sendState);
-await listen<Change>(CHANGE, ({ payload }) => applyChange(payload));
-// Starting YouCam again (e.g. from the Start menu while it is hidden) brings
-// this window back instead of opening a second one (see src-tauri)
-await listen("youcam:second-instance", () => void setHidden(false));
+await Promise.all([
+  listen(SETTINGS_READY, sendState),
+  listen<Change>(CHANGE, ({ payload }) => applyChange(payload)),
+  // Starting YouCam again (e.g. from the Start menu while it is hidden) brings
+  // this window back instead of opening a second one (see src-tauri)
+  listen("youcam:second-instance", () => void setHidden(false)),
+  updateAlwaysOnTop(),
+  updateClickThrough(),
+]);
+await startMenu();
+applyHideShortcut();
+startInput();
+startUpdateChecks();

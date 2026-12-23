@@ -17,36 +17,17 @@ let monitors: Monitor[] = [];
 // Physical pixels per CSS pixel on the window's current monitor
 const pixelRatio = () => window.devicePixelRatio;
 
-// On Windows the frameless window still has a title bar and borders until it
-// is first shown, and loses them a moment later; sizes set before that come
-// out wrong. So show it first (it is fully transparent until the camera
-// starts) and wait for the frame to go before restoring its bounds.
+// Shown before there is a picture: until then it is fully transparent
 export async function openWindow(): Promise<void> {
-  await win.show();
-  await untilFrameless();
   await restoreBounds(win, "bounds");
+  await win.show();
   bounds = await followBounds(win, "bounds", {
     settled: () => {
       fitAspectRatio();
       changed(); // the settings window shows the size
     },
   });
-  fitAspectRatio();
   monitors = await availableMonitors();
-}
-
-async function untilFrameless(): Promise<void> {
-  const deadline = performance.now() + 1500;
-  while (performance.now() < deadline) {
-    const [inner, outer] = await Promise.all([win.innerSize(), win.outerSize()]);
-    const frameless = inner.width === outer.width && inner.height === outer.height;
-    // ...and for the page's viewport, which bounds() reads, to catch up
-    const viewportCaughtUp =
-      Math.round(window.innerWidth * pixelRatio()) === inner.width &&
-      Math.round(window.innerHeight * pixelRatio()) === inner.height;
-    if (frameless && viewportCaughtUp) return;
-    await new Promise((r) => setTimeout(r, 16));
-  }
 }
 
 function resizeWindow(width: number, height: number): void {

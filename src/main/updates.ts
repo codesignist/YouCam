@@ -1,8 +1,8 @@
 // New versions: unless it is turned off, YouCam asks GitHub for its latest
 // release at start and once a day; nothing else is sent. A newer one is
 // offered in the menu and the settings window, and said once in a notice.
-import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { version } from "../../package.json";
 import { t } from "../i18n";
 import { hidden } from "./hiding";
 import { closeNotice, showNotice } from "./message";
@@ -12,8 +12,7 @@ const LATEST_RELEASE = "https://api.github.com/repos/codesignist/YouCam/releases
 // The only page YouCam may open (see src-tauri/capabilities)
 const DOWNLOAD_PAGE = "https://github.com/codesignist/YouCam/releases/latest";
 
-export let version = ""; // this one's
-export let newVersion = ""; // a newer one, once it is found
+export let newVersion = ""; // once a newer one is found
 
 export function openDownloadPage(): void {
   openUrl(DOWNLOAD_PAGE).catch((err) => console.error("download page:", err));
@@ -73,8 +72,7 @@ export async function checkForUpdate(): Promise<void> {
   if (shown) localStorage.setItem("updateNotice", found);
 }
 
-export async function startUpdateChecks(): Promise<void> {
-  version = await getVersion();
+export function startUpdateChecks(): void {
   void checkForUpdate();
   setInterval(() => void checkForUpdate(), 24 * 60 * 60 * 1000);
 }
