@@ -29,12 +29,13 @@ const MODEL_SIZE = 256;
 // How bright the background stays in "Dark blur" (1 = unchanged)
 const DARK_BRIGHTNESS = 0.4;
 
-function createSegmenter(): Promise<ImageSegmenter> {
+function createSegmenter(canvas: OffscreenCanvas): Promise<ImageSegmenter> {
   return ImageSegmenter.createFromOptions(
     { wasmLoaderPath, wasmBinaryPath },
     {
-      // The GPU delegate measured slower: reading the mask back from the GPU
-      // every frame costs more than running this small model on CPU
+      canvas,
+      // The GPU is quicker once it runs, but compiles shaders for seconds at
+      // every start, and is what a game next to YouCam needs most
       baseOptions: { modelAssetPath, delegate: "CPU" },
       runningMode: "VIDEO",
       outputConfidenceMasks: true,
@@ -66,14 +67,19 @@ function context2d(
 // Starts drawing the camera image with the given background onto canvas.
 // Switching modes keeps the model running, so it is instant. cropFor gives
 // the part of the image the plain video shows in a box of the given size
-// (zoomed and moved), so the effect shows the same.
+// (zoomed and moved), so the effect shows the same. ended is called if the
+// effect ends by itself: with the error, or without one if it can be started
+// again.
 export async function startBackground(
   video: HTMLVideoElement,
   canvas: HTMLCanvasElement,
   initialMode: BackgroundMode,
-  cropFor: (width: number, height: number) => Crop
+  cropFor: (width: number, height: number) => Crop,
+  ended: (err?: unknown) => void
 ): Promise<BackgroundEffect> {
-  const segmenter = await createSegmenter();
+  // MediaPipe takes the frames in through WebGL
+  const webgl = new OffscreenCanvas(1, 1);
+  const segmenter = await createSegmenter(webgl);
   let mode = initialMode;
   const ctx = context2d(canvas);
   const small = new OffscreenCanvas(1, 1);
@@ -144,14 +150,22 @@ export async function startBackground(
       // underneath every frame (it keeps decoding frames while hidden)
       if (drawFrame()) video.style.visibility = "hidden";
     } catch (err) {
-      // Fall back to the plain video underneath rather than a frozen frame
-      console.error("background:", err);
-      stop();
+      // Back to the plain video underneath rather than a frozen frame
+      end(err);
       return;
     }
     frameRequest = video.requestVideoFrameCallback(onFrame);
   }
   frameRequest = video.requestVideoFrameCallback(onFrame);
+  // The graphics driver was reset. The model would go on with random masks;
+  // only a new one works again.
+  webgl.addEventListener("webglcontextlost", () => end());
+
+  function end(err?: unknown): void {
+    if (!running) return;
+    stop();
+    ended(err);
+  }
 
   function stop(): void {
     if (!running) return;

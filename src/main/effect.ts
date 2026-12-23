@@ -29,14 +29,22 @@ export function updateBackground(): void {
 async function start(mode: BackgroundMode): Promise<BackgroundEffect | undefined> {
   try {
     const { startBackground } = await import("../background");
-    return await startBackground(video, canvas, mode, cropFor);
-  } catch (err) {
-    console.error("background:", err);
-    set("background", "Off");
-    showNotice({
-      title: t("message.backgroundFailed"),
-      hint: t("message.backgroundFailedHint"),
+    return await startBackground(video, canvas, mode, cropFor, (err) => {
+      effect = null;
+      if (err) failed(err);
+      else updateBackground();
     });
+  } catch (err) {
+    failed(err);
     return undefined;
   }
+}
+
+function failed(err: unknown): void {
+  console.error("background:", err);
+  set("background", "Off");
+  showNotice({
+    title: t("message.backgroundFailed"),
+    hint: t("message.backgroundFailedHint"),
+  });
 }
