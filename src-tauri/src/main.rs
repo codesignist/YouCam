@@ -1,6 +1,7 @@
 // Keep a console window from opening next to the app in release builds
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{Emitter, Manager};
 
 fn main() {
@@ -12,6 +13,12 @@ fn main() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        // WebView2 would ask whether "tauri.localhost" may use the camera, and
+        // keep a "Block" for good. Windows' own camera setting still applies.
+        .on_permission_request(|_webview, kind| match kind {
+            PermissionKind::Camera => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
         // Closing the camera window quits the app, screen light included
         .on_window_event(|window, event| {
             if window.label() == "main" {
