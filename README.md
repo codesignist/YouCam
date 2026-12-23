@@ -32,7 +32,7 @@ YouCam kod imzalı değil, bu yüzden ilk çalıştırmada Windows SmartScreen u
 
 ## Kullanım
 
-Kamerayı sürükleyerek taşıyın, üstünde tekerleği çevirerek boyutunu değiştirin. `Ctrl` basılıyken tekerlek görüntüyü farenin olduğu yere yakınlaştırır, sürükleme de görüntüyü kaydırır. Sağ tık menüsünde kamera, arka plan, ayna, ekran ışığı, tıklamaları geçir, ayarlar, gizle ve çıkış var. Tıklamaları geçir açıkken kameraya tıklanamaz; tray simgesinin menüsünden ya da ayarlardan kapatılır. Diğer her şey ayarlar penceresinde (Settings... ya da `S`); kameranın yanında açılır, her değişikliği yaparken görürsünüz.
+Kamerayı sürükleyerek taşıyın, üstünde tekerleği çevirerek boyutunu değiştirin. `Ctrl` basılıyken tekerlek görüntüyü farenin olduğu yere yakınlaştırır, sürükleme de görüntüyü kaydırır. Sağ tık menüsünde kamera, arka plan, ayna, ekran ışığı, tıklamaları geçir, ayarlar, gizle ve çıkış var. Tıklamaları geçir açıkken kameraya tıklanamaz; tray simgesinin menüsünden ya da ayarlardan kapatılır. Diğer her şey ayarlar penceresinde (Ayarlar... ya da `S`); kameranın yanında açılır, her değişikliği yaparken görürsünüz.
 
 | Tuş | İşlev |
 |---|---|
@@ -51,7 +51,7 @@ Tray simgesine tıklamak da pencereyi gizler ve gösterir. YouCam açıkken yeni
 
 ### Ekran ışığı
 
-Ekran ışığı, yüzünüzü bir monitörle aydınlatmak için düz bir penceredir; örneğin ikinci monitörde tam ekran. Rengini sağ tıkla seçin: White (6500K, en parlak), Daylight (5600K), Neutral (4500K) ya da Warm (3200K); odadaki diğer ışıklara en yakın olanı seçin. Red, Pink, Purple, Blue ve Cyan yandan ya da arkadan renkli ışık içindir; Cyan dışındakiler beyazdan çok daha az ışık verir. Custom... ile istediğiniz rengi seçebilirsiniz. Çift tık, `F` ya da `F11` tam ekrana alır, `Esc` tam ekrandan çıkar, `L` ışığı kapatır. Rengini, yerini ve tam ekran durumunu hatırlar.
+Ekran ışığı, yüzünüzü bir monitörle aydınlatmak için düz bir penceredir; örneğin ikinci monitörde tam ekran. Rengini sağ tıkla seçin: Beyaz (6500K, en parlak), Gün ışığı (5600K), Nötr (4500K) ya da Sıcak (3200K); odadaki diğer ışıklara en yakın olanı seçin. Kırmızı, Pembe, Mor, Mavi ve Camgöbeği yandan ya da arkadan renkli ışık içindir; Camgöbeği dışındakiler beyazdan çok daha az ışık verir. Özel... ile istediğiniz rengi seçebilirsiniz. Çift tık, `F` ya da `F11` tam ekrana alır, `Esc` tam ekrandan çıkar, `L` ışığı kapatır. Rengini, yerini ve tam ekran durumunu hatırlar.
 
 ## Kaynaktan derleme
 
