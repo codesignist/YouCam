@@ -6,8 +6,9 @@
   "build": {
     "beforeDevCommand": "pnpm exec vite",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm exec vite build",
-    "frontendDist": "../dist"
+    "beforeBuildCommand": "pnpm typecheck && pnpm exec vite build",
+    "frontendDist": "../dist",
+    "removeUnusedCommands": true
   },
   "app": {
     "windows": [
