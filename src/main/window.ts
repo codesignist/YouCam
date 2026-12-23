@@ -47,10 +47,12 @@ export function fitAspectRatio(): void {
   if (wanted !== height) resizeWindow(width, wanted);
 }
 
-// Width in logical pixels; the height follows the aspect ratio
+// Width in logical pixels; the height follows the aspect ratio, or keeps the
+// window's proportions
 export function setWidth(logical: number): void {
+  const now = bounds();
   const width = logical * pixelRatio();
-  resizeWindow(width, heightForWidth(width, width));
+  resizeWindow(width, heightForWidth(width, (width * now.height) / now.width));
 }
 
 // Turns the picture, and the window with it

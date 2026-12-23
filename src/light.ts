@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Menu } from "@tauri-apps/api/menu";
 import { availableMonitors, getCurrentWindow, Window } from "@tauri-apps/api/window";
 import {
-  centerOn,
+  centerOf,
   debounced,
   followBounds,
   getBounds,
@@ -139,7 +139,7 @@ async function placeFirstTime(): Promise<void> {
     ? monitorAt(monitors, cam.x + cam.width / 2, cam.y + cam.height / 2)
     : undefined;
   const target = monitors.find((m) => m !== camMonitor) ?? camMonitor;
-  if (target) await centerOn(win, target, await win.innerSize());
+  if (target) await win.setPosition(centerOf(target, await win.innerSize()));
 }
 
 // Apply the saved colour before showing, so the window doesn't flash white

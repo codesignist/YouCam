@@ -4,7 +4,7 @@ import { availableMonitors, PhysicalPosition } from "@tauri-apps/api/window";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { monitorAt } from "../common";
 import { t } from "../i18n";
-import { changed } from "./store";
+import { changed, settings } from "./store";
 import { bounds } from "./window";
 
 // ---- Screen light ------------------------------------------------------------
@@ -50,7 +50,8 @@ export function toggleScreenLight(): void {
 
 // Logical pixels
 const SETTINGS_WIDTH = 400;
-const SETTINGS_HEIGHT = 504; // the tallest tab, Shape, without scrolling
+const SETTINGS_HEIGHT = 512; // every tab fits without scrolling
+const FRAME_HEIGHT = 39; // of its title bar and borders
 
 // Opens it next to the camera window, so changes can be seen while making
 // them, or brings it to the front if it is open (also after a dev-server
@@ -72,27 +73,28 @@ export async function openSettings(): Promise<void> {
     resizable: true,
     visible: false, // settings.ts shows it once it has the state
   });
-  void w.once("tauri://created", async () => {
-    const at = await besideCamera();
-    if (at) await w.setPosition(at);
-  });
+  void w.once("tauri://created", () => void placeBesideCamera(w));
   void w.once("tauri://error", (e) => console.error("settings:", e.payload));
 }
 
 // Beside the camera window on whichever side has room, top edges lined up,
-// within the monitor; centred on it if neither side has room
-async function besideCamera(): Promise<PhysicalPosition | undefined> {
+// within the monitor. If neither side has room, in the middle of the monitor
+// and as much on top as the camera window, which would cover it.
+async function placeBesideCamera(w: WebviewWindow): Promise<void> {
   const monitors = await availableMonitors();
   const b = bounds();
   const monitor = monitorAt(monitors, b.x + b.width / 2, b.y + b.height / 2) ?? monitors[0];
-  if (!monitor) return undefined;
+  if (!monitor) return;
   const { position: area, size: areaSize } = monitor.workArea;
   const width = SETTINGS_WIDTH * monitor.scaleFactor;
-  const height = SETTINGS_HEIGHT * monitor.scaleFactor;
+  const height = (SETTINGS_HEIGHT + FRAME_HEIGHT) * monitor.scaleFactor;
   const gap = 16 * monitor.scaleFactor;
   let x = b.x + b.width + gap;
   if (x + width > area.x + areaSize.width) x = b.x - gap - width;
-  if (x < area.x) x = area.x + (areaSize.width - width) / 2;
-  const y = Math.min(Math.max(b.y, area.y), area.y + areaSize.height - height);
-  return new PhysicalPosition(Math.round(x), Math.round(Math.max(y, area.y)));
+  if (x < area.x) {
+    x = area.x + (areaSize.width - width) / 2;
+    await w.setAlwaysOnTop(settings.alwaysOnTop);
+  }
+  const y = Math.max(Math.min(b.y, area.y + areaSize.height - height), area.y);
+  await w.setPosition(new PhysicalPosition(Math.round(x), Math.round(y)));
 }

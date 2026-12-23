@@ -31,12 +31,13 @@ export function monitorAt(
   y: number
 ): Monitor | undefined {
   return monitors.find(
-    ({ workArea: { position: p, size: s } }) =>
+    ({ position: p, size: s }) =>
       x >= p.x && x < p.x + s.width && y >= p.y && y < p.y + s.height
   );
 }
 
 export function saveBounds(key: string, bounds: Bounds): void {
+  if (bounds.x <= -32000) return; // where Windows parks a minimised window
   localStorage.setItem(key, JSON.stringify(bounds));
 }
 
@@ -52,17 +53,14 @@ function loadBounds(key: string): Bounds | null {
   }
 }
 
-export async function centerOn(
-  win: Window,
-  monitor: Monitor,
+// Where a window of the given size is in the middle of the monitor
+export function centerOf(
+  { workArea: { position: p, size: s } }: Monitor,
   size: { width: number; height: number }
-): Promise<void> {
-  const { position: p, size: s } = monitor.workArea;
-  await win.setPosition(
-    new PhysicalPosition(
-      Math.round(p.x + (s.width - size.width) / 2),
-      Math.round(p.y + (s.height - size.height) / 2)
-    )
+): PhysicalPosition {
+  return new PhysicalPosition(
+    Math.round(p.x + (s.width - size.width) / 2),
+    Math.round(p.y + (s.height - size.height) / 2)
   );
 }
 
@@ -108,14 +106,18 @@ export async function followBounds(
 export async function restoreBounds(win: Window, key: string): Promise<boolean> {
   const bounds = loadBounds(key);
   if (!bounds) return false;
+  const { x, y, width, height } = bounds;
+  let position = new PhysicalPosition(x, y);
   const monitors = await availableMonitors();
-  // Resize before moving, so the move has the last word on the position
-  await win.setSize(new PhysicalSize(bounds.width, bounds.height));
-  if (monitorAt(monitors, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)) {
-    await win.setPosition(new PhysicalPosition(bounds.x, bounds.y));
-  } else {
+  if (!monitorAt(monitors, x + width / 2, y + height / 2)) {
     const primary = (await primaryMonitor()) ?? monitors[0];
-    if (primary) await centerOn(win, primary, bounds);
+    if (primary) position = centerOf(primary, bounds);
+  }
+  // Twice, as Windows scales a window that comes to a monitor with another
+  // scale factor
+  for (let i = 0; i < 2; i++) {
+    await win.setSize(new PhysicalSize(width, height));
+    await win.setPosition(position);
   }
   return true;
 }
