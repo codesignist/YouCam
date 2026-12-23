@@ -42,7 +42,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../assets/licenses/*": "licenses/"
+      "../node_modules/@mediapipe/tasks-vision/LICENSE": "licenses/mediapipe-LICENSE.txt",
+      "../node_modules/@mediapipe/tasks-vision/NOTICE": "licenses/mediapipe-NOTICE.txt"
     },
     "shortDescription": "A webcam app for YouTube users",
     "category": "Video"
