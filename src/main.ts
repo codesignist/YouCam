@@ -17,7 +17,7 @@ import {
   cameraId,
   cameraName,
   cameras,
-  openCamera,
+  pickCamera,
   reopenCamera,
   startCamera,
   translateCameraMessage,
@@ -112,7 +112,7 @@ const sendState = () => void emit(STATE, currentState());
 function applyChange(change: Change): void {
   switch (change.key) {
     case "deviceId":
-      void openCamera(change.value || undefined);
+      pickCamera(change.value);
       break;
     case "zoom":
       reframe(change.value);

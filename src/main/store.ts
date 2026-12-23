@@ -17,7 +17,7 @@ import {
 } from "../options";
 
 // The settings that are kept as they are, and what the camera window keeps
-// for itself. The camera is kept by camera.ts, once it has worked.
+// for itself. The camera is kept by camera.ts.
 interface Kept extends Omit<Settings, "deviceId" | "screenLight"> {
   deg: number; // how far the picture is turned: 0, 90, 180 or 270
   framingX: number; // see framing.ts

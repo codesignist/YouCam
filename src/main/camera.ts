@@ -9,7 +9,7 @@ import { changed, settings } from "./store";
 export const video = document.getElementById("camera") as HTMLVideoElement;
 
 export let cameras: MediaDeviceInfo[] = [];
-// The camera picked, which is the one to wait for if it doesn't work;
+// The camera in use, which is the one to wait for if it doesn't work;
 // undefined while the system's default one is starting
 export let cameraId: string | undefined;
 
@@ -36,9 +36,10 @@ let lastRequest = 0;
 
 const stopTracks = (s: MediaStream) => s.getTracks().forEach((track) => track.stop());
 
-// orDefault: at startup, a saved camera that is gone gives way to the
-// default one. Otherwise a camera that can't be used is waited for.
-export async function openCamera(id?: string, orDefault = false): Promise<void> {
+// orDefault: at startup, a saved camera that isn't there gives way to the
+// default one until the next start. Otherwise a camera that can't be used is
+// waited for.
+async function openCamera(id?: string, orDefault = false): Promise<void> {
   // Lets a slower, outdated request be dropped if the camera is switched again
   const request = ++lastRequest;
   if (id !== cameraId) {
@@ -69,12 +70,8 @@ export async function openCamera(id?: string, orDefault = false): Promise<void> 
     if (request !== lastRequest) return;
     const { name, message } = err as DOMException;
     console.error(`getUserMedia: ${name}: ${message}`);
-    if (orDefault && id && name === "OverconstrainedError") {
-      localStorage.removeItem("deviceId");
-      void openCamera();
-    } else {
-      cameraDown(problemOf(name));
-    }
+    if (orDefault && id && name === "OverconstrainedError") void openCamera();
+    else cameraDown(problemOf(name));
     return;
   }
   if (request !== lastRequest) {
@@ -89,12 +86,18 @@ export async function openCamera(id?: string, orDefault = false): Promise<void> 
   track?.addEventListener("ended", () => {
     if (opened === stream) cameraDown("missing");
   });
-  if (id) localStorage.setItem("deviceId", id);
   document.body.classList.remove("camera-off");
   problem = undefined;
   setCameraMessage(null);
   // Device labels may only be exposed once a stream is active
   void refreshCameras();
+}
+
+// Picked by the user, so it is the one to start with from now on. Cameras
+// have no id until YouCam is allowed to use them.
+export function pickCamera(id: string): void {
+  if (id) localStorage.setItem("deviceId", id);
+  void openCamera(id || undefined);
 }
 
 export const reopenCamera = () => void openCamera(cameraId);
@@ -164,7 +167,7 @@ function messageFor(problem: Problem): Message {
             title: t("message.busy"),
             hint: t("message.busyObsHint"),
             actions: [
-              { label: t("message.useObs"), action: () => void openCamera(obs.deviceId) },
+              { label: t("message.useObs"), action: () => pickCamera(obs.deviceId) },
             ],
           }
         : { title: t("message.busy"), hint: t("message.busyHint") };

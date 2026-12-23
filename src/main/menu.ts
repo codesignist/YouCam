@@ -6,7 +6,7 @@ import trayIconUrl from "../../assets/icon-tray.png?no-inline";
 import { queue } from "../common";
 import { option, t } from "../i18n";
 import { backgrounds } from "../options";
-import { cameraId, cameraName, cameras, openCamera } from "./camera";
+import { cameraId, cameraName, cameras, pickCamera } from "./camera";
 import { hidden, setHidden } from "./hiding";
 import { changed, onChange, set, settings } from "./store";
 import { newVersion, openDownloadPage } from "./updates";
@@ -32,10 +32,8 @@ function menuItems(): Items {
     {
       text: t("menu.camera"),
       items: cameras.map((camera, i) =>
-        check(
-          cameraName(camera, i),
-          camera.deviceId === cameraId,
-          () => void openCamera(camera.deviceId)
+        check(cameraName(camera, i), camera.deviceId === cameraId, () =>
+          pickCamera(camera.deviceId)
         )
       ),
     },
