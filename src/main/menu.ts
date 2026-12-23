@@ -1,7 +1,7 @@
 // The camera window's menu, the same one on right-click and on the tray
 // icon. Only what is used most; everything else is in the settings window.
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
-import { TrayIcon } from "@tauri-apps/api/tray";
+import { TrayIcon, type TrayIconEvent } from "@tauri-apps/api/tray";
 import trayIconUrl from "../../assets/icon-tray.png?no-inline";
 import { queue } from "../common";
 import { option, t } from "../i18n";
@@ -85,6 +85,16 @@ async function updateMenu(): Promise<void> {
   await previous?.close();
 }
 
+// A click hides or shows the window. A double-click, which many tray icons
+// want, comes as click, double-click, click; it counts as one click too.
+let doubleClicked = false;
+function onTrayEvent(event: TrayIconEvent): void {
+  if (event.type === "DoubleClick") doubleClicked = event.button === "Left";
+  if (event.type !== "Click" || event.button !== "Left") return;
+  if (event.buttonState === "Up" && !doubleClicked) void setHidden(!hidden);
+  doubleClicked = false;
+}
+
 async function makeTray(): Promise<void> {
   // A dev-server reload runs this again; don't leave the old icon behind
   // (removeById would throw when there is none)
@@ -95,11 +105,7 @@ async function makeTray(): Promise<void> {
     tooltip: "YouCam",
     menu,
     showMenuOnLeftClick: false,
-    action: (event) => {
-      if (event.type === "Click" && event.button === "Left" && event.buttonState === "Up") {
-        void setHidden(!hidden);
-      }
-    },
+    action: onTrayEvent,
   });
 }
 
