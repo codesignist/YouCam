@@ -60,9 +60,9 @@ canvas,
   transform: translate(-50%, -50%) scaleX(var(--scaleX)) rotate(var(--rotate));
 }
 
-/* main.ts sets the part of the camera image to show (zoomed and moved) as
-   the view box, which leaves the video's shape alone where scaling the
-   element would scale its shape too. Until then, the whole picture,
+/* main/framing.ts sets the part of the camera image to show (zoomed and
+   moved) as the view box, which leaves the video's shape alone where scaling
+   the element would scale its shape too. Until then, the whole picture,
    bottom-aligned. */
 video {
   object-fit: cover;
@@ -126,7 +126,7 @@ body.bordered #border {
   display: block;
 }
 
-/* A hexagon's border can't be a box-shadow; main.ts makes a mask for it */
+/* A hexagon's border can't be a box-shadow; main/look.ts makes a mask for it */
 body.hexagon #border {
   box-shadow: none;
   border-radius: 0;

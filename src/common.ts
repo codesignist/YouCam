@@ -1,5 +1,4 @@
-// Helpers shared by the camera window (main.ts) and the screen light
-// (light.ts).
+// Helpers shared by the windows.
 import {
   availableMonitors,
   primaryMonitor,
@@ -67,6 +66,42 @@ export async function centerOn(
   );
 }
 
+// Follows the bounds of the page's own window and saves them under key once a
+// move or resize settles, and when it closes. Returns a function that gives
+// the current ones. Tauri reports window geometry asynchronously, so the size
+// is taken from the page's own viewport, which is always current, and the
+// position from Tauri's move events. While paused() nothing is followed.
+export async function followBounds(
+  win: Window,
+  key: string,
+  { settled, paused }: { settled?: () => void; paused?: () => boolean } = {}
+): Promise<() => Bounds> {
+  let position = await win.outerPosition();
+  const bounds = (): Bounds => ({
+    x: position.x,
+    y: position.y,
+    width: Math.round(window.innerWidth * window.devicePixelRatio),
+    height: Math.round(window.innerHeight * window.devicePixelRatio),
+  });
+  const onSettled = debounced(async () => {
+    if (paused?.()) return;
+    position = await win.outerPosition(); // in case an event was missed
+    saveBounds(key, bounds());
+    settled?.();
+  }, 200);
+  await win.onMoved(({ payload }) => {
+    if (paused?.()) return;
+    position = payload;
+    onSettled();
+  });
+  window.addEventListener("resize", onSettled);
+  // Right away on closing, in case a move is still waiting to settle
+  await win.onCloseRequested(() => {
+    if (!paused?.()) saveBounds(key, bounds());
+  });
+  return bounds;
+}
+
 // Restore a window's last size and position, falling back to the center of
 // the primary monitor if that spot is gone (e.g. a monitor was unplugged).
 // Returns false if nothing was saved yet.
@@ -90,5 +125,15 @@ export function debounced(action: () => void, ms: number): () => void {
   return () => {
     clearTimeout(timer);
     timer = setTimeout(action, ms);
+  };
+}
+
+// Runs the tasks it is given one after another, each once the one before it
+// is done
+export function queue(name: string): (task: () => Promise<void>) => Promise<void> {
+  let last: Promise<void> = Promise.resolve();
+  return (task) => {
+    last = last.then(task).catch((err) => console.error(`${name}:`, err));
+    return last;
   };
 }

@@ -1,10 +1,9 @@
-// The settings window: everything about the camera window that isn't in its
-// right-click menu. It shows the state the camera window (main.ts) sends and
-// sends back each change, which the camera window applies before sending
-// the new state.
+// The settings window: everything about the camera window that can be set.
+// It shows the state the camera window (main.ts) sends and sends back each
+// change, which the camera window applies before sending the new state.
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import hexagonSvg from "../assets/hexagon.svg?raw";
+import { hexagonPath, hexagonViewBox } from "./hexagon";
 import { languages, option, setLanguage, t, type Language } from "./i18n";
 import {
   CHANGE,
@@ -89,12 +88,13 @@ selectTab(tabs.find((t) => t.id === localStorage.getItem("settingsTab")) ?? tabs
 
 // ---- Building blocks ----------------------------------------------------------
 
-// Radio buttons that read as one control, each named by a key. Returns what
-// checks a value.
-function segmented(
+// Radio buttons that read as one control, each named by a key, with a
+// drawing above the name if there is one. Returns what checks a value.
+function radioGroup(
   id: string,
   options: { value: string; key: string }[],
-  pick: (value: string) => void
+  pick: (value: string) => void,
+  draw?: (value: string) => Element
 ): (value: string) => void {
   const group = byId(id);
   for (const option of options) {
@@ -107,6 +107,12 @@ function segmented(
     const text = document.createElement("span");
     text.dataset.i18n = option.key;
     label.append(input, text);
+    if (draw) {
+      const tile = document.createElement("span");
+      tile.className = "tile";
+      text.replaceWith(tile);
+      tile.append(draw(option.value), text);
+    }
     group.append(label);
   }
   return (value) => {
@@ -171,7 +177,7 @@ function showCameras(state: State): void {
   if (!inUse(cameraSelect) && state.cameras.length) cameraSelect.value = state.deviceId;
 }
 
-const setQuality = segmented(
+const setQuality = radioGroup(
   "quality",
   qualities.map((q) => ({ value: q.label, key: `quality.${q.label}` })),
   (value) => send({ key: "quality", value })
@@ -192,8 +198,6 @@ resetFraming.addEventListener("click", () => send({ key: "resetFraming" }));
 // ---- Shape and size ---------------------------------------------------------------
 
 const SVG = "http://www.w3.org/2000/svg";
-const hexagonPath = /\sd="([^"]+)"/.exec(hexagonSvg)?.[1] ?? "";
-const hexagonViewBox = /viewBox="([^"]+)"/.exec(hexagonSvg)?.[1] ?? "0 0 196 196";
 
 // Each shape drawn the way the camera window cuts the video
 function shapeDrawing(shape: string): SVGSVGElement {
@@ -202,7 +206,7 @@ function shapeDrawing(shape: string): SVGSVGElement {
   if (shape === "Hexagon") {
     svg.setAttribute("viewBox", hexagonViewBox);
     el = document.createElementNS(SVG, "path");
-    el.setAttribute("d", `${hexagonPath}Z`);
+    el.setAttribute("d", hexagonPath);
   } else if (shape === "Circle") {
     svg.setAttribute("viewBox", "0 0 52 52");
     el = document.createElementNS(SVG, "circle");
@@ -224,36 +228,21 @@ function shapeDrawing(shape: string): SVGSVGElement {
   return svg;
 }
 
-const shapeGroup = byId("shape");
-for (const { label } of shapes) {
-  const option = document.createElement("label");
-  const input = document.createElement("input");
-  input.type = "radio";
-  input.name = "shape";
-  input.value = label;
-  input.addEventListener("change", () => send({ key: "shape", value: label }));
-  const tile = document.createElement("span");
-  tile.className = "tile";
-  const name = document.createElement("span");
-  name.dataset.i18n = `shape.${label}`;
-  tile.append(shapeDrawing(label), name);
-  option.append(input, tile);
-  shapeGroup.append(option);
-}
-function setShape(value: string): void {
-  for (const input of shapeGroup.querySelectorAll("input")) {
-    input.checked = input.value === value;
-  }
-}
+const setShape = radioGroup(
+  "shape",
+  shapes.map((s) => ({ value: s.label, key: `shape.${s.label}` })),
+  (value) => send({ key: "shape", value }),
+  shapeDrawing
+);
 
-const setSize = segmented(
+const setSize = radioGroup(
   "size",
   sizes.map((s) => ({ value: String(s.width), key: `size.${s.label}` })),
   (value) => send({ key: "size", value: Number(value) })
 );
 const sizeHint = byId("size-hint");
 
-const setAspect = segmented(
+const setAspect = radioGroup(
   "aspect",
   aspectRatios.map((r) => ({ value: r, key: `aspect.${r}` })),
   (value) => send({ key: "aspectRatio", value })
@@ -261,7 +250,7 @@ const setAspect = segmented(
 
 // ---- Picture ----------------------------------------------------------------------
 
-const setBackground = segmented(
+const setBackground = radioGroup(
   "background",
   backgrounds.map((b) => ({ value: b, key: `background.${b}` })),
   (value) => {
@@ -335,8 +324,9 @@ function showBorder(state: State): void {
   borderWidthInput.disabled = off;
 
   // The shape tiles wear the same border, scaled to their size
-  shapeGroup.style.setProperty("--tile-border", off ? "none" : state.borderColor);
-  shapeGroup.style.setProperty(
+  const tiles = byId("shape").style;
+  tiles.setProperty("--tile-border", off ? "none" : state.borderColor);
+  tiles.setProperty(
     "--tile-border-width",
     `${Math.max(1.5, (52 * state.borderWidth) / 100)}px`
   );
@@ -362,6 +352,9 @@ for (const { label } of hideShortcuts) {
   if (label === "Off") choice.dataset.i18n = "settings.noShortcut";
   shortcutSelect.append(choice);
 }
+shortcutSelect.addEventListener("change", () =>
+  send({ key: "hideShortcut", value: shortcutSelect.value })
+);
 
 const languageSelect = byId<HTMLSelectElement>("language");
 languageSelect.addEventListener("change", () => {
@@ -381,9 +374,6 @@ function showLanguage(state: State): void {
   }
   if (!inUse(languageSelect)) languageSelect.value = state.language;
 }
-shortcutSelect.addEventListener("change", () =>
-  send({ key: "hideShortcut", value: shortcutSelect.value })
-);
 
 const setCheckUpdates = toggle("check-updates", (value) =>
   send({ key: "checkUpdates", value })
@@ -438,7 +428,7 @@ function render(state: State): void {
   showVersion(state);
 }
 
-// Shown once it has something to show (main.ts placed it next to the camera)
+// Shown once it has something to show (main/windows.ts has placed it by then)
 let shown = false;
 await listen<State>(STATE, async ({ payload }) => {
   render(payload);

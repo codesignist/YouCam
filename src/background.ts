@@ -1,8 +1,8 @@
 // Background effects, the way Google Meet does them on the web: a MediaPipe
 // selfie segmentation model tells the person apart from the background on
 // every camera frame; the background is drawn blurred (and optionally
-// darkened) and the person sharp on top. main.ts only imports this module
-// while an effect is on.
+// darkened) and the person sharp on top. main/effect.ts only imports this
+// module while an effect is on.
 import { ImageSegmenter } from "@mediapipe/tasks-vision";
 import wasmLoaderPath from "@mediapipe/tasks-vision/vision_wasm_internal.js?url";
 import wasmBinaryPath from "@mediapipe/tasks-vision/vision_wasm_internal.wasm?url";
