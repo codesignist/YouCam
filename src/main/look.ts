@@ -48,10 +48,10 @@ export function updateLook(): void {
 // The hexagon can't take a border-radius shape's inset box-shadow, so its
 // border is a mask: the outline stroked twice as wide and cut to the
 // hexagon, which leaves the inner half, laid over the video like its mask.
-// The mask grows with the window, but the stroke's width stays in pixels.
+// The mask stretches with the window, but the stroke's width stays in pixels.
 function hexagonBorderMask(width: number): string {
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${hexagonViewBox}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${hexagonViewBox}" preserveAspectRatio="none">` +
     `<clipPath id="c"><path d="${hexagonPath}"/></clipPath>` +
     `<path d="${hexagonPath}" fill="none" stroke="#000" stroke-width="${width * 2}" vector-effect="non-scaling-stroke" clip-path="url(#c)"/>` +
     `</svg>`;

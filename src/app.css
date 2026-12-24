@@ -112,7 +112,7 @@ body.hexagon canvas,
 body.hexagon #status::before {
   -webkit-mask-image: url(../assets/hexagon.svg);
   -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: cover;
+  -webkit-mask-size: 100% 100%;
   border-radius: 0;
 }
 
@@ -133,7 +133,7 @@ body.hexagon #border {
   background: var(--border-color);
   -webkit-mask-image: var(--border-mask);
   -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: cover;
+  -webkit-mask-size: 100% 100%;
 }
 
 /* What is wrong with the camera, or a short notice, in place of alert().
