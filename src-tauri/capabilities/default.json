@@ -18,7 +18,6 @@
     "core:window:allow-set-size",
     "core:window:allow-set-position",
     "core:window:allow-set-fullscreen",
-    "core:window:allow-start-dragging",
     "core:webview:allow-create-webview-window",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister-all",

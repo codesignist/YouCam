@@ -33,6 +33,7 @@
 }
 
 html {
+  scroll-padding-top: 72px; /* what gets the focus isn't left behind the tabs */
   background: var(--bg);
   color: var(--ink);
   font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -163,11 +164,6 @@ h2 {
   padding: 6px 0;
 }
 
-.label,
-label {
-  color: var(--ink);
-}
-
 .hint,
 .error {
   margin: 0;
@@ -223,8 +219,8 @@ select {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -391,6 +387,11 @@ input[type="range"]:disabled {
 
 /* ---- Shape tiles ---- */
 
+/* Only defines the gradient they are filled with */
+.defs {
+  position: absolute;
+}
+
 .shapes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -521,7 +522,7 @@ input[type="range"]:disabled {
 .keys {
   display: grid;
   grid-template-columns: var(--label-width) minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: 6px 12px;
   margin: 12px 0 0;
 }
 
@@ -545,6 +546,18 @@ kbd {
   font: inherit;
   font-size: 12px;
   text-align: center;
+}
+
+/* Drawn with backgrounds and shadows only, which a Windows contrast theme
+   would take away */
+@media (forced-colors: active) {
+  .segmented,
+  .switch,
+  .tile,
+  .swatch,
+  input[type="range"] {
+    forced-color-adjust: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

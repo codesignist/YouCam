@@ -1,10 +1,10 @@
-// The settings window: everything about the camera window that isn't in its
-// right-click menu. It shows the state the camera window (main.ts) sends and
-// sends back each change, which the camera window applies before sending
-// the new state.
+// The settings window: everything about the camera window that can be set.
+// It shows the state the camera window (main.ts) sends and sends back each
+// change, which the camera window applies before sending the new state.
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import hexagonSvg from "../assets/hexagon.svg?raw";
+import { noBrowserKeys } from "./common";
+import { hexagonPath, hexagonViewBox } from "./hexagon";
 import { languages, option, setLanguage, t, type Language } from "./i18n";
 import {
   CHANGE,
@@ -30,9 +30,15 @@ const win = getCurrentWindow();
 const send = (change: Change) => void emit(CHANGE, change);
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Controls that are being used keep their value; the state may lag behind
-// them while a slider is dragged
-const inUse = (el: Element) => el === document.activeElement;
+// Controls that are being used (a dragged slider, an open list or colour
+// picker) keep their value; the state may lag behind them. A WebView2 that is
+// no longer updated may not know :open.
+const USED = CSS.supports("selector(:open)") ? ":active, :open" : ":active, :focus";
+// The one with the focus is also in use while a key, e.g. an arrow, is held
+let keyDown = false;
+window.addEventListener("keydown", () => (keyDown = true));
+for (const type of ["keyup", "blur"]) window.addEventListener(type, () => (keyDown = false));
+const inUse = (el: Element) => el.matches(USED) || (keyDown && el === document.activeElement);
 
 // ---- Words ----------------------------------------------------------------------
 
@@ -89,12 +95,13 @@ selectTab(tabs.find((t) => t.id === localStorage.getItem("settingsTab")) ?? tabs
 
 // ---- Building blocks ----------------------------------------------------------
 
-// Radio buttons that read as one control, each named by a key. Returns what
-// checks a value.
-function segmented(
+// Radio buttons that read as one control, each named by a key, with a
+// drawing above the name if there is one. Returns what checks a value.
+function radioGroup(
   id: string,
   options: { value: string; key: string }[],
-  pick: (value: string) => void
+  pick: (value: string) => void,
+  draw?: (value: string) => Element
 ): (value: string) => void {
   const group = byId(id);
   for (const option of options) {
@@ -107,6 +114,12 @@ function segmented(
     const text = document.createElement("span");
     text.dataset.i18n = option.key;
     label.append(input, text);
+    if (draw) {
+      const tile = document.createElement("span");
+      tile.className = "tile";
+      text.replaceWith(tile);
+      tile.append(draw(option.value), text);
+    }
     group.append(label);
   }
   return (value) => {
@@ -128,6 +141,7 @@ function slider(
   Object.assign(input, { min: range.min, max: range.max, step: range.step });
   const show = (value: number) => {
     output.textContent = format(value);
+    input.setAttribute("aria-valuetext", output.textContent);
     const fill = ((value - range.min) / (range.max - range.min)) * 100;
     input.style.setProperty("--fill", `${fill}%`);
   };
@@ -167,11 +181,13 @@ function showCameras(state: State): void {
       cameraSelect.append(new Option(t("settings.noCamera"), "", true, true));
     }
     cameraSelect.disabled = !state.cameras.length;
+  } else if (inUse(cameraSelect)) {
+    return;
   }
-  if (!inUse(cameraSelect) && state.cameras.length) cameraSelect.value = state.deviceId;
+  if (state.cameras.length) cameraSelect.value = state.deviceId;
 }
 
-const setQuality = segmented(
+const setQuality = radioGroup(
   "quality",
   qualities.map((q) => ({ value: q.label, key: `quality.${q.label}` })),
   (value) => send({ key: "quality", value })
@@ -192,8 +208,6 @@ resetFraming.addEventListener("click", () => send({ key: "resetFraming" }));
 // ---- Shape and size ---------------------------------------------------------------
 
 const SVG = "http://www.w3.org/2000/svg";
-const hexagonPath = /\sd="([^"]+)"/.exec(hexagonSvg)?.[1] ?? "";
-const hexagonViewBox = /viewBox="([^"]+)"/.exec(hexagonSvg)?.[1] ?? "0 0 196 196";
 
 // Each shape drawn the way the camera window cuts the video
 function shapeDrawing(shape: string): SVGSVGElement {
@@ -202,7 +216,7 @@ function shapeDrawing(shape: string): SVGSVGElement {
   if (shape === "Hexagon") {
     svg.setAttribute("viewBox", hexagonViewBox);
     el = document.createElementNS(SVG, "path");
-    el.setAttribute("d", `${hexagonPath}Z`);
+    el.setAttribute("d", hexagonPath);
   } else if (shape === "Circle") {
     svg.setAttribute("viewBox", "0 0 52 52");
     el = document.createElementNS(SVG, "circle");
@@ -224,36 +238,21 @@ function shapeDrawing(shape: string): SVGSVGElement {
   return svg;
 }
 
-const shapeGroup = byId("shape");
-for (const { label } of shapes) {
-  const option = document.createElement("label");
-  const input = document.createElement("input");
-  input.type = "radio";
-  input.name = "shape";
-  input.value = label;
-  input.addEventListener("change", () => send({ key: "shape", value: label }));
-  const tile = document.createElement("span");
-  tile.className = "tile";
-  const name = document.createElement("span");
-  name.dataset.i18n = `shape.${label}`;
-  tile.append(shapeDrawing(label), name);
-  option.append(input, tile);
-  shapeGroup.append(option);
-}
-function setShape(value: string): void {
-  for (const input of shapeGroup.querySelectorAll("input")) {
-    input.checked = input.value === value;
-  }
-}
+const setShape = radioGroup(
+  "shape",
+  shapes.map((s) => ({ value: s.label, key: `shape.${s.label}` })),
+  (value) => send({ key: "shape", value }),
+  shapeDrawing
+);
 
-const setSize = segmented(
+const setSize = radioGroup(
   "size",
   sizes.map((s) => ({ value: String(s.width), key: `size.${s.label}` })),
   (value) => send({ key: "size", value: Number(value) })
 );
 const sizeHint = byId("size-hint");
 
-const setAspect = segmented(
+const setAspect = radioGroup(
   "aspect",
   aspectRatios.map((r) => ({ value: r, key: `aspect.${r}` })),
   (value) => send({ key: "aspectRatio", value })
@@ -261,7 +260,7 @@ const setAspect = segmented(
 
 // ---- Picture ----------------------------------------------------------------------
 
-const setBackground = segmented(
+const setBackground = radioGroup(
   "background",
   backgrounds.map((b) => ({ value: b, key: `background.${b}` })),
   (value) => {
@@ -305,16 +304,18 @@ const presetSwatches = [
   return { swatch, color };
 });
 // Fires while the colour changes in the picker too, so the border follows
-customColor.addEventListener("input", () =>
-  send({ key: "borderColor", value: customColor.value })
-);
+const pickCustomColor = () => send({ key: "borderColor", value: customColor.value });
+customColor.addEventListener("input", pickCustomColor);
+// Like the other swatches, this one gives its colour on a click, once there
+// is a colour of one's own in it
+customColor.addEventListener("click", () => {
+  if (!borderColors.some((c) => c.color === customColor.value)) pickCustomColor();
+});
 
-// Shown in pixels at the camera's current size, as it is drawn
-let shorterSide = 0;
 const setBorderWidth = slider(
   "border-width",
   borderWidthRange,
-  (value) => `${Math.round((shorterSide * value) / 100)} px`,
+  (value) => `${value} px`,
   (value) => send({ key: "borderWidth", value })
 );
 const borderWidthInput = byId<HTMLInputElement>("border-width");
@@ -330,16 +331,15 @@ function showBorder(state: State): void {
   customSwatch.style.setProperty("--swatch", state.customBorderColor);
   if (!inUse(customColor)) customColor.value = state.customBorderColor;
 
-  shorterSide = Math.min(state.width, state.height);
   setBorderWidth(state.borderWidth);
   borderWidthInput.disabled = off;
 
-  // The shape tiles wear the same border, scaled to their size
-  shapeGroup.style.setProperty("--tile-border", off ? "none" : state.borderColor);
-  shapeGroup.style.setProperty(
-    "--tile-border-width",
-    `${Math.max(1.5, (52 * state.borderWidth) / 100)}px`
-  );
+  // The shape tiles wear the same border, scaled to their size, but never too
+  // thin to see or too thick to fit
+  const tiles = byId("shape").style;
+  const width = (52 / Math.min(state.width, state.height)) * state.borderWidth;
+  tiles.setProperty("--tile-border", off ? "none" : state.borderColor);
+  tiles.setProperty("--tile-border-width", `${Math.min(Math.max(1.5, width), 12)}px`);
 }
 
 // ---- Window -------------------------------------------------------------------------
@@ -362,6 +362,9 @@ for (const { label } of hideShortcuts) {
   if (label === "Off") choice.dataset.i18n = "settings.noShortcut";
   shortcutSelect.append(choice);
 }
+shortcutSelect.addEventListener("change", () =>
+  send({ key: "hideShortcut", value: shortcutSelect.value })
+);
 
 const languageSelect = byId<HTMLSelectElement>("language");
 languageSelect.addEventListener("change", () => {
@@ -381,9 +384,6 @@ function showLanguage(state: State): void {
   }
   if (!inUse(languageSelect)) languageSelect.value = state.language;
 }
-shortcutSelect.addEventListener("change", () =>
-  send({ key: "hideShortcut", value: shortcutSelect.value })
-);
 
 const setCheckUpdates = toggle("check-updates", (value) =>
   send({ key: "checkUpdates", value })
@@ -438,7 +438,7 @@ function render(state: State): void {
   showVersion(state);
 }
 
-// Shown once it has something to show (main.ts placed it next to the camera)
+// Shown once it has something to show (main/windows.ts has placed it by then)
 let shown = false;
 await listen<State>(STATE, async ({ payload }) => {
   render(payload);
@@ -453,3 +453,4 @@ await emit(SETTINGS_READY);
 window.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") void win.close();
 });
+noBrowserKeys();

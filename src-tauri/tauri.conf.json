@@ -6,8 +6,9 @@
   "build": {
     "beforeDevCommand": "pnpm exec vite",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm exec vite build",
-    "frontendDist": "../dist"
+    "beforeBuildCommand": "pnpm typecheck && pnpm exec vite build",
+    "frontendDist": "../dist",
+    "removeUnusedCommands": true
   },
   "app": {
     "windows": [
@@ -24,11 +25,19 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "resizable": true,
+        "minimizable": false,
+        "maximizable": false,
         "visible": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "style-src": "'self'",
+        "img-src": "'self' data:",
+        "connect-src": "'self' http://ipc.localhost https://api.github.com"
+      }
     }
   },
   "bundle": {
@@ -42,7 +51,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../assets/licenses/*": "licenses/"
+      "../node_modules/@mediapipe/tasks-vision/LICENSE": "licenses/mediapipe-LICENSE.txt",
+      "../node_modules/@mediapipe/tasks-vision/NOTICE": "licenses/mediapipe-NOTICE.txt"
     },
     "shortDescription": "A webcam app for YouTube users",
     "category": "Video"
