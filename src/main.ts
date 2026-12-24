@@ -154,6 +154,8 @@ await Promise.all([
   // Starting YouCam again (e.g. from the Start menu while it is hidden) brings
   // this window back instead of opening a second one (see src-tauri)
   listen("youcam:second-instance", () => void setHidden(false)),
+  // Shift or Ctrl was held while an edge was dragged (see src-tauri)
+  listen("youcam:resized-freely", () => set("aspectRatio", "None")),
   updateAlwaysOnTop(),
   updateClickThrough(),
 ]);

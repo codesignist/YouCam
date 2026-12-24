@@ -57,7 +57,7 @@ The settings window is only a view, synced through Tauri events defined in [src/
 
 ### Resizing by the edges
 
-Dragging an edge is Windows' own resizing: the page only hears of a size once it is on screen, too late to correct it without a jump. So [resize.rs](src-tauri/src/resize.rs) answers Windows' `WM_SIZING` with the nearest size that has the ratio. [src/main/window.ts](src/main/window.ts) tells it the ratio with the `keep_ratio` command whenever `aspectRatio` changes.
+Dragging an edge is Windows' own resizing: the page only hears of a size once it is on screen, too late to correct it without a jump. So [resize.rs](src-tauri/src/resize.rs) answers Windows' `WM_SIZING` with the nearest size that has the ratio. [src/main/window.ts](src/main/window.ts) tells it the ratio with the `keep_ratio` command whenever `aspectRatio` changes. With Shift or Ctrl held it lets go of the ratio and emits `youcam:resized-freely`, on which `main.ts` sets `aspectRatio` to `"None"`.
 
 ### Menu and tray
 

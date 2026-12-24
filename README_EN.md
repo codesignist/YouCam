@@ -32,7 +32,7 @@ YouCam isn't code-signed, so Windows SmartScreen may warn you the first time you
 
 ## Usage
 
-Drag the camera to move it, and scroll on it or drag its edges to resize it. The edges keep the aspect ratio picked in the settings. With `Ctrl` held, scrolling zooms the picture in where the mouse is and dragging moves the picture. Right-click it for the menu: camera, background, mirror, screen light, click-through, settings, hide and exit. While click-through is on, the camera can't be clicked; turn it off from the tray icon's menu or the settings. Everything else is in the settings window (Settings... or `S`), which opens next to the camera so you can see each change as you make it.
+Drag the camera to move it, and scroll on it or drag its edges to resize it. The edges keep the aspect ratio picked in the settings; with `Shift` or `Ctrl` held you resize it freely, and the ratio becomes Free. With `Ctrl` held, scrolling zooms the picture in where the mouse is and dragging moves the picture. Right-click it for the menu: camera, background, mirror, screen light, click-through, settings, hide and exit. While click-through is on, the camera can't be clicked; turn it off from the tray icon's menu or the settings. Everything else is in the settings window (Settings... or `S`), which opens next to the camera so you can see each change as you make it.
 
 | Key | Action |
 |---|---|

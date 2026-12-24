@@ -32,7 +32,7 @@ YouCam kod imzalı değil, bu yüzden ilk çalıştırmada Windows SmartScreen u
 
 ## Kullanım
 
-Kamerayı sürükleyerek taşıyın, üstünde tekerleği çevirerek ya da kenarlarından çekerek boyutunu değiştirin. Kenarlardan çekerken ayarlarda seçili en-boy oranı korunur. `Ctrl` basılıyken tekerlek görüntüyü farenin olduğu yere yakınlaştırır, sürükleme de görüntüyü kaydırır. Sağ tık menüsünde kamera, arka plan, ayna, ekran ışığı, tıklamaları geçir, ayarlar, gizle ve çıkış var. Tıklamaları geçir açıkken kameraya tıklanamaz; tray simgesinin menüsünden ya da ayarlardan kapatılır. Diğer her şey ayarlar penceresinde (Ayarlar... ya da `S`); kameranın yanında açılır, her değişikliği yaparken görürsünüz.
+Kamerayı sürükleyerek taşıyın, üstünde tekerleği çevirerek ya da kenarlarından çekerek boyutunu değiştirin. Kenarlardan çekerken ayarlarda seçili en-boy oranı korunur; `Shift` ya da `Ctrl` basılıyken serbestçe boyutlandırırsınız, oran da Serbest'e geçer. `Ctrl` basılıyken tekerlek görüntüyü farenin olduğu yere yakınlaştırır, sürükleme de görüntüyü kaydırır. Sağ tık menüsünde kamera, arka plan, ayna, ekran ışığı, tıklamaları geçir, ayarlar, gizle ve çıkış var. Tıklamaları geçir açıkken kameraya tıklanamaz; tray simgesinin menüsünden ya da ayarlardan kapatılır. Diğer her şey ayarlar penceresinde (Ayarlar... ya da `S`); kameranın yanında açılır, her değişikliği yaparken görürsünüz.
 
 | Tuş | İşlev |
 |---|---|

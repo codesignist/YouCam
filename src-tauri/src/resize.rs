@@ -1,17 +1,21 @@
 // Resizing the camera window by its edges. Windows does it, and asks the
 // window about each new size before showing it (WM_SIZING). That is where the
 // aspect ratio is kept: the page only hears of a size once it is on screen.
-use std::sync::Mutex;
-use tauri::WebviewWindow;
+use std::sync::{Mutex, OnceLock};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_SHIFT,
+};
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    MINMAXINFO, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT,
-    WMSZ_TOPRIGHT, WM_GETMINMAXINFO, WM_SIZING,
+    GetWindowRect, MINMAXINFO, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP,
+    WMSZ_TOPLEFT, WMSZ_TOPRIGHT, WM_GETMINMAXINFO, WM_SIZING,
 };
 
 type Size = (f64, f64); // width and height
 
+static APP: OnceLock<AppHandle> = OnceLock::new();
 // None while the window may be resized freely
 static RATIO: Mutex<Option<Size>> = Mutex::new(None);
 // The smallest and the largest size Windows allows
@@ -24,6 +28,7 @@ pub fn keep_ratio(ratio: Option<Size>) {
 }
 
 pub fn watch(window: &WebviewWindow) -> tauri::Result<()> {
+    let _ = APP.set(window.app_handle().clone());
     let _ = unsafe { SetWindowSubclass(window.hwnd()?, Some(on_message), 1, 0) };
     Ok(())
 }
@@ -46,15 +51,37 @@ unsafe extern "system" fn on_message(
             return result;
         }
         WM_SIZING => {
+            let proposed = &mut *(lparam.0 as *mut RECT);
             let ratio = *RATIO.lock().unwrap();
             if let Some(ratio) = ratio {
-                fit(&mut *(lparam.0 as *mut RECT), wparam.0 as u32, ratio);
-                return LRESULT(1);
+                if !held(VK_SHIFT) && !held(VK_CONTROL) {
+                    fit(proposed, wparam.0 as u32, ratio);
+                    return LRESULT(1);
+                }
+                // Windows also asks before the mouse has moved
+                let mut now = RECT::default();
+                let _ = GetWindowRect(window, &mut now);
+                if *proposed != now {
+                    let_go();
+                }
             }
         }
         _ => {}
     }
     DefSubclassProc(window, message, wparam, lparam)
+}
+
+// Free from here on, also once the key is let go: the window would jump back
+// otherwise. The page then picks Free (main.ts).
+fn let_go() {
+    keep_ratio(None);
+    if let Some(app) = APP.get() {
+        let _ = app.emit("youcam:resized-freely", ());
+    }
+}
+
+fn held(key: VIRTUAL_KEY) -> bool {
+    unsafe { GetAsyncKeyState(key.0.into()) < 0 }
 }
 
 // Changes the size Windows proposes to the nearest one with the ratio. The

@@ -522,7 +522,7 @@ input[type="range"]:disabled {
 .keys {
   display: grid;
   grid-template-columns: var(--label-width) minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: 6px 12px;
   margin: 12px 0 0;
 }
 
