@@ -55,9 +55,8 @@ export const borderColors = [
   { label: "Pink", color: "#ff2d92" },
 ];
 
-// Border width in percent of the window's shorter side, so it scales with
-// the window
-export const borderWidthRange = { min: 1, max: 8, step: 0.5, initial: 3.5 };
+// Border width in logical pixels, the same at every size of the window
+export const borderWidthRange = { min: 1, max: 40, step: 1, initial: 10 };
 
 // Hides and shows the window from anywhere, e.g. from a game; accelerators
 // in the global shortcut plugin's syntax

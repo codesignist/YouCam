@@ -1,6 +1,8 @@
 // The camera window's settings: read back from localStorage at start, and
 // checked, saved and applied here whenever one changes, wherever the change
 // comes from (the menu, a key, the settings window).
+import { availableMonitors } from "@tauri-apps/api/window";
+import { loadBounds, monitorAt } from "../common";
 import { languages } from "../i18n";
 import {
   aspectRatios,
@@ -93,7 +95,10 @@ const rules: { [K in keyof Kept]: Rule<Kept[K]> } = {
     check: (value) => (isColor(value) ? value : undefined),
     savedAs: "borderCustomColor",
   },
-  borderWidth: between(borderWidthRange, borderWidthRange.initial),
+  borderWidth: {
+    ...between(borderWidthRange, borderWidthRange.initial),
+    savedAs: "borderWidthPx",
+  },
   alwaysOnTop: flag(true),
   opacity: between(opacityRange, 100),
   clickThrough: flag(false),
@@ -101,6 +106,20 @@ const rules: { [K in keyof Kept]: Rule<Kept[K]> } = {
   language: oneOf(languages, "system"),
   checkUpdates: flag(true),
 };
+
+// Up to 2.2.0 the border's width was saved in percent of the window's shorter
+// side, 3.5 unless changed. It becomes the pixels the settings showed for it.
+if (localStorage.getItem("borderWidthPx") === null) {
+  let width = borderWidthRange.initial;
+  const bounds = loadBounds("bounds"); // none before the first start
+  if (bounds) {
+    const { x, y, width: w, height: h } = bounds;
+    const monitor = monitorAt(await availableMonitors(), x + w / 2, y + h / 2);
+    const side = Math.min(w, h) / (monitor?.scaleFactor ?? window.devicePixelRatio);
+    width = (side * parseFloat(localStorage.getItem("borderWidth") ?? "3.5")) / 100;
+  }
+  localStorage.setItem("borderWidthPx", String(Math.round(width)));
+}
 
 const savedAs = (name: keyof Kept) => rules[name].savedAs ?? name;
 

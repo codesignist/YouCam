@@ -312,12 +312,10 @@ customColor.addEventListener("click", () => {
   if (!borderColors.some((c) => c.color === customColor.value)) pickCustomColor();
 });
 
-// Shown in pixels at the camera's current size, as it is drawn
-let shorterSide = 0;
 const setBorderWidth = slider(
   "border-width",
   borderWidthRange,
-  (value) => `${Math.round((shorterSide * value) / 100)} px`,
+  (value) => `${value} px`,
   (value) => send({ key: "borderWidth", value })
 );
 const borderWidthInput = byId<HTMLInputElement>("border-width");
@@ -333,17 +331,15 @@ function showBorder(state: State): void {
   customSwatch.style.setProperty("--swatch", state.customBorderColor);
   if (!inUse(customColor)) customColor.value = state.customBorderColor;
 
-  shorterSide = Math.min(state.width, state.height);
   setBorderWidth(state.borderWidth);
   borderWidthInput.disabled = off;
 
-  // The shape tiles wear the same border, scaled to their size
+  // The shape tiles wear the same border, scaled to their size, but never too
+  // thin to see or too thick to fit
   const tiles = byId("shape").style;
+  const width = (52 / Math.min(state.width, state.height)) * state.borderWidth;
   tiles.setProperty("--tile-border", off ? "none" : state.borderColor);
-  tiles.setProperty(
-    "--tile-border-width",
-    `${Math.max(1.5, (52 * state.borderWidth) / 100)}px`
-  );
+  tiles.setProperty("--tile-border-width", `${Math.min(Math.max(1.5, width), 12)}px`);
 }
 
 // ---- Window -------------------------------------------------------------------------

@@ -38,7 +38,7 @@ export function updateLook(): void {
   classList.toggle("bordered", bordered);
   if (bordered) {
     docStyle.setProperty("--border-color", borderColor);
-    docStyle.setProperty("--border-width", `${borderWidth}vmin`);
+    docStyle.setProperty("--border-width", `${borderWidth}px`);
     docStyle.setProperty("--border-mask", hexagonBorderMask(borderWidth));
   }
 
@@ -47,14 +47,13 @@ export function updateLook(): void {
 
 // The hexagon can't take a border-radius shape's inset box-shadow, so its
 // border is a mask: the outline stroked twice as wide and cut to the
-// hexagon, which leaves the inner half, laid over the video like its mask
-function hexagonBorderMask(widthPercent: number): string {
-  const size = Number(hexagonViewBox.split(" ")[2]);
-  const stroke = ((widthPercent / 100) * size * 2).toFixed(2);
+// hexagon, which leaves the inner half, laid over the video like its mask.
+// The mask grows with the window, but the stroke's width stays in pixels.
+function hexagonBorderMask(width: number): string {
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${hexagonViewBox}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${hexagonViewBox}">` +
     `<clipPath id="c"><path d="${hexagonPath}"/></clipPath>` +
-    `<path d="${hexagonPath}" fill="none" stroke="#000" stroke-width="${stroke}" clip-path="url(#c)"/>` +
+    `<path d="${hexagonPath}" fill="none" stroke="#000" stroke-width="${width * 2}" vector-effect="non-scaling-stroke" clip-path="url(#c)"/>` +
     `</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

@@ -41,7 +41,7 @@ export function saveBounds(key: string, bounds: Bounds): void {
   localStorage.setItem(key, JSON.stringify(bounds));
 }
 
-function loadBounds(key: string): Bounds | null {
+export function loadBounds(key: string): Bounds | null {
   try {
     const bounds = JSON.parse(localStorage.getItem(key) ?? "null");
     const valid = ["x", "y", "width", "height"].every((k) =>
