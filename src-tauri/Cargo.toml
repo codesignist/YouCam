@@ -19,6 +19,12 @@ tauri-plugin-opener = "2"
 # Starting it again brings back the running one instead of a second camera
 # window and tray icon
 tauri-plugin-single-instance = "2"
+# Moving and resizing the camera window with the mouse. The version has to be
+# the one Tauri uses.
+windows = { version = "0.62", features = [
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 # A smaller executable; this app does little work on the Rust side

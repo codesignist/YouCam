@@ -1,4 +1,5 @@
 // The camera window's size and place on the screen.
+import { invoke } from "@tauri-apps/api/core";
 import {
   availableMonitors,
   getCurrentWindow,
@@ -19,11 +20,14 @@ const pixelRatio = () => window.devicePixelRatio;
 
 // Shown before there is a picture: until then it is fully transparent
 export async function openWindow(): Promise<void> {
+  keepRatio();
   await restoreBounds(win, "bounds");
   await win.show();
   bounds = await followBounds(win, "bounds", {
     settled: () => {
-      fitAspectRatio();
+      // In case something else resized it, e.g. a tool that snaps windows. The
+      // page only knows its size in whole logical pixels, so it may be a bit off.
+      fitAspectRatio(3 * pixelRatio());
       changed(); // the settings window shows the size
     },
   });
@@ -34,17 +38,29 @@ function resizeWindow(width: number, height: number): void {
   void win.setSize(new PhysicalSize(Math.round(width), Math.round(height)));
 }
 
+// The selected aspect ratio's width and height, or null if it is Free
+const selectedRatio = () =>
+  settings.aspectRatio === "None" ? null : settings.aspectRatio.split(":").map(Number);
+
 // Window height that matches the selected aspect ratio for the given width
 function heightForWidth(width: number, fallback: number): number {
-  if (settings.aspectRatio === "None") return fallback;
-  const [ratioW, ratioH] = settings.aspectRatio.split(":").map(Number);
-  return Math.round((width / ratioW) * ratioH);
+  const ratio = selectedRatio();
+  return ratio ? Math.round((width / ratio[0]) * ratio[1]) : fallback;
 }
 
-export function fitAspectRatio(): void {
+// While the window is resized by its edges, the ratio is kept by the Rust side
+// (src-tauri/src/resize.rs), which has to know it
+const keepRatio = () => void invoke("keep_ratio", { ratio: selectedRatio() });
+
+export function updateAspectRatio(): void {
+  keepRatio();
+  fitAspectRatio();
+}
+
+function fitAspectRatio(slack = 0): void {
   const { width, height } = bounds();
   const wanted = heightForWidth(width, height);
-  if (wanted !== height) resizeWindow(width, wanted);
+  if (Math.abs(wanted - height) > slack) resizeWindow(width, wanted);
 }
 
 // Width in logical pixels; the height follows the aspect ratio, or keeps the
@@ -60,6 +76,7 @@ export function rotate(by: number): void {
   turnPicture(by);
   // "16:9" turns into "9:16", which the swapped size already matches
   keep("aspectRatio", settings.aspectRatio.split(":").reverse().join(":"));
+  keepRatio();
   const { width, height } = bounds();
   resizeWindow(height, width);
 }

@@ -36,7 +36,7 @@ import {
   openDownloadPage,
   startUpdateChecks,
 } from "./main/updates";
-import { fitAspectRatio, openWindow, rotate, setWidth, win } from "./main/window";
+import { openWindow, rotate, setWidth, updateAspectRatio, win } from "./main/window";
 import { light, toggleScreenLight } from "./main/windows";
 import "./app.css";
 
@@ -67,7 +67,7 @@ applyWith({
   quality: reopenCamera,
   mirror: updateLook,
   shape: updateLook,
-  aspectRatio: fitAspectRatio,
+  aspectRatio: updateAspectRatio,
   background: updateBackground,
   brightness: updateLook,
   contrast: updateLook,

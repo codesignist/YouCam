@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-YouCam is a Windows-only (WebView2, NSIS installer) Tauri 2 app: a frameless, shaped, always-on-top webcam window for streamers, plus a "screen light" window and a settings window. The frontend is TypeScript + Vite with no UI framework. Almost all logic runs in TypeScript through `@tauri-apps/api`. The Rust side ([src-tauri/src/main.rs](src-tauri/src/main.rs)) only registers the single-instance, global-shortcut and opener plugins, allows the pages the camera, starts the camera window's move when it is dragged, and quits the app when the `main` window is destroyed. A second launch emits `youcam:second-instance`, which `main.ts` answers by showing its window.
+YouCam is a Windows-only (WebView2, NSIS installer) Tauri 2 app: a frameless, shaped, always-on-top webcam window for streamers, plus a "screen light" window and a settings window. The frontend is TypeScript + Vite with no UI framework. Almost all logic runs in TypeScript through `@tauri-apps/api`. The Rust side ([src-tauri/src/main.rs](src-tauri/src/main.rs)) only registers the single-instance, global-shortcut and opener plugins, allows the pages the camera, starts the camera window's move when it is dragged, keeps its aspect ratio while it is resized by its edges ([resize.rs](src-tauri/src/resize.rs)), and quits the app when the `main` window is destroyed. A second launch emits `youcam:second-instance`, which `main.ts` answers by showing its window.
 
 ## Commands
 
@@ -54,6 +54,10 @@ The settings window is only a view, synced through Tauri events defined in [src/
 - `main/menu.ts`, if it belongs in the menu.
 - `settings.html` and `settings.ts`: the control.
 - `i18n.ts`: its words.
+
+### Resizing by the edges
+
+Dragging an edge is Windows' own resizing: the page only hears of a size once it is on screen, too late to correct it without a jump. So [resize.rs](src-tauri/src/resize.rs) answers Windows' `WM_SIZING` with the nearest size that has the ratio. [src/main/window.ts](src/main/window.ts) tells it the ratio with the `keep_ratio` command whenever `aspectRatio` changes.
 
 ### Menu and tray
 
